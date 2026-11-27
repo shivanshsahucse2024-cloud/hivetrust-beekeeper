@@ -10,33 +10,91 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as HivesRouteImport } from './routes/hives'
+import { Route as InspectionsRouteImport } from './routes/inspections'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as TraceabilityRouteImport } from './routes/traceability'
+import { Route as VoiceRouteImport } from './routes/voice'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HivesRoute = HivesRouteImport.update({
+  id: '/hives',
+  path: '/hives',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InspectionsRoute = InspectionsRouteImport.update({
+  id: '/inspections',
+  path: '/inspections',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TraceabilityRoute = TraceabilityRouteImport.update({
+  id: '/traceability',
+  path: '/traceability',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VoiceRoute = VoiceRouteImport.update({
+  id: '/voice',
+  path: '/voice',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/hives': typeof HivesRoute
+  '/inspections': typeof InspectionsRoute
+  '/settings': typeof SettingsRoute
+  '/traceability': typeof TraceabilityRoute
+  '/voice': typeof VoiceRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/hives': typeof HivesRoute
+  '/inspections': typeof InspectionsRoute
+  '/settings': typeof SettingsRoute
+  '/traceability': typeof TraceabilityRoute
+  '/voice': typeof VoiceRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/hives': typeof HivesRoute
+  '/inspections': typeof InspectionsRoute
+  '/settings': typeof SettingsRoute
+  '/traceability': typeof TraceabilityRoute
+  '/voice': typeof VoiceRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    '/' | '/hives' | '/inspections' | '/settings' | '/traceability' | '/voice'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/hives' | '/inspections' | '/settings' | '/traceability' | '/voice'
+  id:
+    | '__root__'
+    | '/'
+    | '/hives'
+    | '/inspections'
+    | '/settings'
+    | '/traceability'
+    | '/voice'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  HivesRoute: typeof HivesRoute
+  InspectionsRoute: typeof InspectionsRoute
+  SettingsRoute: typeof SettingsRoute
+  TraceabilityRoute: typeof TraceabilityRoute
+  VoiceRoute: typeof VoiceRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +106,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hives': {
+      id: '/hives'
+      path: '/hives'
+      fullPath: '/hives'
+      preLoaderRoute: typeof HivesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inspections': {
+      id: '/inspections'
+      path: '/inspections'
+      fullPath: '/inspections'
+      preLoaderRoute: typeof InspectionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/traceability': {
+      id: '/traceability'
+      path: '/traceability'
+      fullPath: '/traceability'
+      preLoaderRoute: typeof TraceabilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/voice': {
+      id: '/voice'
+      path: '/voice'
+      fullPath: '/voice'
+      preLoaderRoute: typeof VoiceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  HivesRoute: HivesRoute,
+  InspectionsRoute: InspectionsRoute,
+  SettingsRoute: SettingsRoute,
+  TraceabilityRoute: TraceabilityRoute,
+  VoiceRoute: VoiceRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

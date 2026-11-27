@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## HiveTrust architecture
+- All data access goes through src/services/* (one function per FastAPI endpoint); components never fetch directly. Why: single swap point for the backend.
+- Mock data lives only in src/mocks/* and is used when VITE_USE_MOCK !== "false". Why: keeps demo data separate from real backend data.
+- Gemini/LLM calls happen only in the FastAPI backend (POST /api/voice/turn); never put model keys in VITE_* vars. Why: keys must stay out of the browser.
+- Voice uses the browser Web Speech API (src/components/voice/speech.ts) with a typed-text fallback. Why: no paid STT/TTS needed for the frontend.
