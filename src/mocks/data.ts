@@ -29,9 +29,7 @@ const batches: HoneyBatch[] = [
   { id: "HT-2026-042", harvestDate: "2026-11-21", sourceHives: ["H-12", "H-15"], floralSource: "Litchi & Jamun", weightKg: 14.8, moisturePct: 19.1, processing: ["Cold extracted", "Settling"], status: "processing" },
 ];
 
-const dashboard: DashboardSummary = {
-  activeHives: 0,
-  totalInspections: 0,
+const dashboard: Omit<DashboardSummary, "activeHives" | "totalInspections"> = {
   seasonHoneyKg: 98.5,
   monthlyProduction: [
     { month: "Jun", kg: 8 }, { month: "Jul", kg: 6 }, { month: "Aug", kg: 9 },
@@ -56,5 +54,5 @@ const dashboard: DashboardSummary = {
   ],
 };
 
-// Mutable in-memory store so mock writes (e.g. voice-confirmed inspections) show up in the UI.
+// Existing demo fixtures only; confirmed inspections are stored separately in inspection-store.
 export const mockDb = { hives, inspections, batches, dashboard };

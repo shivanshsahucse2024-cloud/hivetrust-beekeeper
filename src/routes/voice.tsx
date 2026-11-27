@@ -141,13 +141,17 @@ function VoicePage() {
   };
 
   const save = useMutation({
-    mutationFn: (m: Message) =>
-      createInspection({ date: new Date().toISOString().slice(0, 10), hiveId: m.draft!.hiveId, observations: m.draft!.observations, status: m.draft!.status, source: "voice" }),
-    onSuccess: (rec, m) => {
+    mutationFn: (m: Message) => {
+      if (!m.draft || m.saved) throw new Error("No unsaved inspection to confirm.");
+      return createInspection({ date: new Date().toISOString().slice(0, 10), hiveId: m.draft.hiveId, observations: m.draft.observations, status: m.draft.status, source: "voice" });
+    },
+    onSuccess: async (rec, m) => {
       setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, saved: true } : x)));
-      void qc.invalidateQueries({ queryKey: ["inspections"] });
-      void qc.invalidateQueries({ queryKey: ["hives"] });
-      void qc.invalidateQueries({ queryKey: ["dashboard"] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["inspections"] }),
+        qc.invalidateQueries({ queryKey: ["hives"] }),
+        qc.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]);
       resetMockSession();
       const done = language === "en" ? `Saved. Inspection for ${rec.hiveId} is recorded.` : language === "hi" ? `सेव हो गया। ${rec.hiveId} का निरीक्षण दर्ज हो गया।` : `Save ho gaya. ${rec.hiveId} ka inspection record ho gaya.`;
       push({ role: "assistant", text: done });

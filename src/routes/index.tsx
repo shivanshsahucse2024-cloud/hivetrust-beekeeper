@@ -1,8 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { AlertTriangle, CalendarClock, ClipboardList, Droplets, Hexagon, Mic } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { dashboardQuery } from "@/services/hives";
+import { dashboardQuery, inspectionsQuery } from "@/services/hives";
+import { USE_MOCK } from "@/services/config";
 import { PageHeader } from "@/components/app/page-header";
 import { StatCard } from "@/components/app/stat-card";
 import { Button } from "@/components/ui/button";
@@ -19,12 +20,18 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(dashboardQuery),
-  component: Dashboard,
+  loader: async ({ context }) => {
+    await Promise.all([
+      context.queryClient.ensureQueryData(dashboardQuery),
+      context.queryClient.ensureQueryData(inspectionsQuery),
+    ]);
+  },
+  component: () => USE_MOCK ? <ClientOnly><Dashboard /></ClientOnly> : <Dashboard />,
 });
 
 function Dashboard() {
   const { data } = useSuspenseQuery(dashboardQuery);
+  const { data: inspections } = useSuspenseQuery(inspectionsQuery);
   return (
     <>
       <PageHeader
@@ -37,9 +44,9 @@ function Dashboard() {
         }
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Active hives" value={data.activeHives} hint="Across 4 apiaries" icon={Hexagon} />
-        <StatCard label="Total inspections" value={data.totalInspections} hint="This season" icon={ClipboardList} />
-        <StatCard label="Honey this season" value={`${data.seasonHoneyKg} kg`} hint="+27% vs last season" icon={Droplets} tone="honey" />
+        <StatCard label="Active hives" value={data.activeHives} hint={USE_MOCK ? "Demo apiaries" : "Active colonies"} icon={Hexagon} />
+        <StatCard label="Total inspections" value={inspections.length} hint={USE_MOCK ? "Includes existing demo records" : "All inspection records"} icon={ClipboardList} />
+        <StatCard label="Honey this season" value={`${data.seasonHoneyKg} kg`} hint={USE_MOCK ? "Demo production data" : "Season to date"} icon={Droplets} tone="honey" />
         <StatCard label="Due this week" value={data.reminders.length} hint="Inspections scheduled" icon={CalendarClock} tone="honey" />
       </div>
 

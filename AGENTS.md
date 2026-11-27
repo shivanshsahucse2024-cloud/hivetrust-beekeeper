@@ -34,3 +34,6 @@ use the editor.
 - Mock data lives only in src/mocks/* and is used when VITE_USE_MOCK !== "false". Why: keeps demo data separate from real backend data.
 - Gemini/LLM calls happen only in the FastAPI backend (POST /api/voice/turn); never put model keys in VITE_* vars. Why: keys must stay out of the browser.
 - Voice uses the browser Web Speech API (src/components/voice/speech.ts) with a typed-text fallback. Why: no paid STT/TTS needed for the frontend.
+- Demo confirmations use the browser-only versioned inspection store, separate from immutable demo fixtures; reads never seed storage. Why: refresh preserves confirmed records without duplicate fixtures or claiming database persistence.
+- Dashboard inspection totals and History use the shared inspections query; save success awaits invalidation of inspections, dashboard, and hives. Why: counts reflect the same unfiltered records and synchronize after confirmation.
+- Gate browser-persisted demo page content with ClientOnly while preserving real-mode SSR. Why: a server cannot know local inspection records and must not render a conflicting hydration snapshot.

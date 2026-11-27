@@ -1,8 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { MapPin, Mic, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { hivesQuery } from "@/services/hives";
+import { USE_MOCK } from "@/services/config";
 import type { HiveStatus } from "@/services/types";
 import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/hives")({
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(hivesQuery),
-  component: Hives,
+  component: () => USE_MOCK ? <ClientOnly><Hives /></ClientOnly> : <Hives />,
 });
 
 const filters: (HiveStatus | "all")[] = ["all", "healthy", "attention", "critical", "inactive"];
