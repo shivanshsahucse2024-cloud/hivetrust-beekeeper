@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  useRouterState,
   Outlet,
   Link,
   createRootRouteWithContext,
@@ -124,32 +125,48 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
+
+  const isWelcomePage = pathname === "/";
 
   return (
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
-        <SidebarProvider>
-          <div className="flex min-h-screen w-full">
-            <AppSidebar />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur">
-                <SidebarTrigger />
-                <span className="text-sm text-muted-foreground">Namaste 🐝</span>
-                {USE_MOCK && (
-                  <span className="ml-auto rounded-full bg-honey-soft px-2.5 py-1 text-xs font-medium text-accent-foreground">
-                    Demo data
+        {isWelcomePage ? (
+          <Outlet />
+        ) : (
+          <SidebarProvider>
+            <div className="flex min-h-screen w-full">
+              <AppSidebar />
+
+              <div className="flex min-w-0 flex-1 flex-col">
+                <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur">
+                  <SidebarTrigger />
+                  <span className="text-sm text-muted-foreground">
+                    Namaste 🐝
                   </span>
-                )}
-              </header>
-              <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
-                {/* Required: nested routes render here. */}
-                <Outlet />
-              </main>
+
+                  {USE_MOCK && (
+                    <span className="ml-auto rounded-full bg-honey-soft px-2.5 py-1 text-xs font-medium text-accent-foreground">
+                      Demo data
+                    </span>
+                  )}
+                </header>
+
+                <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+                  <Outlet />
+                </main>
+              </div>
             </div>
-          </div>
-        </SidebarProvider>
+          </SidebarProvider>
+        )}
+
         <Toaster />
       </SettingsProvider>
     </QueryClientProvider>

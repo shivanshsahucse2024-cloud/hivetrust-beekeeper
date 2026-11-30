@@ -31,7 +31,7 @@ export interface HoneyBatch {
   sourceHives: string[];
   floralSource: string;
   weightKg: number;
-  moisturePct: number;
+  moisturePct: number | null; 
   processing: string[];
   status: "processing" | "bottled" | "dispatched";
 }
