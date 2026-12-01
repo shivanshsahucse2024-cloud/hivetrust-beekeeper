@@ -34,8 +34,17 @@ jobs:
           docker compose logs
           exit 1
 
+      
       - name: Check frontend response
-        run: curl -f http://localhost:8080/
+        run: |
+          if ! curl -fS --max-time 15 http://localhost:8080/; then
+            echo "Frontend connection failed. Checking containers..."
+            docker compose ps -a
+            echo "Frontend logs:"
+            docker compose logs --no-color frontend
+            exit 1
+          fi
+
 
       - name: Show container status
         run: docker compose ps
