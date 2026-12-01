@@ -37,3 +37,8 @@ jobs:
           build-args: |
             VITE_API_BASE_URL=http://localhost:8000
             VITE_USE_MOCK=false
+    
+      - name: Inspect frontend build output
+        run: |
+          docker build -t hivetrust-frontend:inspect .
+          docker run --rm --entrypoint sh hivetrust-frontend:inspect -c "find .output -maxdepth 3 -type f"
