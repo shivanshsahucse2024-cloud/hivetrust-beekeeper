@@ -6,7 +6,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   Check,
@@ -188,9 +188,16 @@ function Traceability() {
     });
   }
 
-  const traceUrl = b
-    ? `${window.location.origin}/trace/${encodeURIComponent(b.id)}`
-    : "";
+  const [origin, setOrigin] = useState("");
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  const traceUrl =
+    b && origin
+      ? `${origin}/trace/${encodeURIComponent(b.id)}`
+      : "";
 
   const download = () => {
     const svg = document.getElementById("batch-qr");
