@@ -33,6 +33,8 @@ app.add_middleware(
     "http://127.0.0.1:8081",
     "https://hivetrust-beekeeper.vercel.app",
     "https://hivetrust-beekeeper-9zdygffv8-shiva-6f9e.vercel.app",
+    "https://hivetrust.site",
+    "https://www.hivetrust.site"
 ],
     allow_credentials=True,
     allow_methods=["*"],
