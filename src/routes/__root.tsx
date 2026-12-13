@@ -1,3 +1,4 @@
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   useRouterState,
@@ -17,6 +18,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app/app-sidebar";
 import { Toaster } from "@/components/ui/sonner";
 import { SettingsProvider } from "@/lib/settings";
+import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { USE_MOCK } from "@/services/config";
 
 function NotFoundComponent() {
@@ -24,7 +26,9 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">
+          Page not found
+        </h2>
         <p className="mt-2 text-sm text-muted-foreground">
           The page you're looking for doesn't exist or has been moved.
         </p>
@@ -44,8 +48,11 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    reportLovableError(error, {
+      boundary: "tanstack_root_error_component",
+    });
   }, [error]);
 
   return (
@@ -55,7 +62,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           This page didn't load
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          Something went wrong on our end. You can try refreshing or head back
+          home.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -79,37 +87,50 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "HiveTrust — Voice-first beekeeping" },
-      { name: "description", content: "Manage your beehives by voice in Hindi, English and Hinglish." },
-            { property: "og:title", content: "HiveTrust" },
-      { property: "og:description", content: "Manage your beehives by voice in Hindi, English and Hinglish." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-          ],
-    links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" },
-    ],
-  }),
-  shellComponent: RootShell,
-  component: RootComponent,
-  notFoundComponent: NotFoundComponent,
-  errorComponent: ErrorComponent,
-});
+export const Route =
+  createRootRouteWithContext<{ queryClient: QueryClient }>()({
+    head: () => ({
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { title: "HiveTrust — Voice-first beekeeping" },
+        {
+          name: "description",
+          content:
+            "Manage your beehives by voice in Hindi, English and Hinglish.",
+        },
+        { property: "og:title", content: "HiveTrust" },
+        {
+          property: "og:description",
+          content:
+            "Manage your beehives by voice in Hindi, English and Hinglish.",
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+      links: [
+        {
+          rel: "stylesheet",
+          href: appCss,
+        },
+        { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        {
+          rel: "preconnect",
+          href: "https://fonts.gstatic.com",
+          crossOrigin: "anonymous",
+        },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap",
+        },
+      ],
+    }),
+    shellComponent: RootShell,
+    component: RootComponent,
+    notFoundComponent: NotFoundComponent,
+    errorComponent: ErrorComponent,
+  });
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
@@ -125,7 +146,6 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -135,40 +155,127 @@ function RootComponent() {
 
   const isWelcomePage = pathname === "/";
 
+  const isAuthPage = [
+    "/signup",
+    "/login",
+    "/forgot-password",
+    "/reset-password",
+  ].includes(pathname);
+
   return (
     <QueryClientProvider client={queryClient}>
-      <SettingsProvider>
-        {isWelcomePage ? (
-          <Outlet />
-        ) : (
-          <SidebarProvider>
-            <div className="flex min-h-screen w-full">
-              <AppSidebar />
+      <AuthProvider>
+        <SettingsProvider>
+          {isWelcomePage ? (
+            <Outlet />
+          ) : isAuthPage ? (
+            <div
+              id="hivetrust-auth-shell"
+              className="relative min-h-screen overflow-hidden bg-[#071b12] text-white"
+            >
+              
+<style>{`
+  #hivetrust-auth-shell .auth-background-image {
+    position: absolute;
+    inset: -14px;
+    background-image: url('/honeycomb-auth-bg.png');
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    filter: blur(3px);
+    transform: scale(1.035);
+    opacity: 1;
+  }
 
-              <div className="flex min-w-0 flex-1 flex-col">
-                <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur">
-                  <SidebarTrigger />
-                  <span className="text-sm text-muted-foreground">
-                    Namaste 🐝
-                  </span>
+  #hivetrust-auth-shell .auth-background-overlay {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        90deg,
+        rgba(5, 25, 15, 0.30),
+        rgba(5, 25, 15, 0.48)
+      ),
+      linear-gradient(
+        180deg,
+        rgba(5, 25, 15, 0.28),
+        rgba(3, 18, 11, 0.52)
+      );
+  }
 
-                  {USE_MOCK && (
-                    <span className="ml-auto rounded-full bg-honey-soft px-2.5 py-1 text-xs font-medium text-accent-foreground">
-                      Demo data
-                    </span>
-                  )}
-                </header>
+  #hivetrust-auth-shell .auth-page-content {
+    position: relative;
+    z-index: 10;
+  }
 
-                <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
-                  <Outlet />
-                </main>
+  #hivetrust-auth-shell .auth-page-content > main {
+    background: transparent !important;
+  }
+
+  @media (max-width: 640px) {
+    #hivetrust-auth-shell .auth-background-image {
+      background-position: 65% center;
+      filter: blur(4px);
+    }
+
+    #hivetrust-auth-shell .auth-background-overlay {
+      background: rgba(3, 18, 11, 0.55);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #hivetrust-auth-shell * {
+      scroll-behavior: auto !important;
+    }
+  }
+`}</style>
+
+
+              <div
+                aria-hidden="true"
+                className="auth-background-image pointer-events-none"
+              />
+
+              <div
+                aria-hidden="true"
+                className="auth-background-overlay pointer-events-none"
+              />
+
+              <div className="auth-page-content relative z-10 min-h-screen">
+                <Outlet />
               </div>
             </div>
-          </SidebarProvider>
-        )}
+          ) : (
+            <SidebarProvider>
+              <div className="flex min-h-screen w-full">
+                <AppSidebar />
 
-        <Toaster />
-      </SettingsProvider>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur">
+                    <SidebarTrigger />
+
+                    <span className="text-sm text-muted-foreground">
+                      Namaste 🐝
+                    </span>
+
+                    {USE_MOCK && (
+                      <span className="ml-auto rounded-full bg-honey-soft px-2.5 py-1 text-xs font-medium text-accent-foreground">
+                        Demo data
+                      </span>
+                    )}
+                  </header>
+
+                  <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+                    <Outlet />
+                  </main>
+                </div>
+              </div>
+            </SidebarProvider>
+          )}
+
+          <Toaster />
+        </SettingsProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

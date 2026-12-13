@@ -9,7 +9,8 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 from pydantic import BaseModel
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from app.auth import get_current_user
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import supabase
@@ -61,6 +62,13 @@ def health_check():
         "service": "HiveTrust Backend"
     }
 
+@app.get("/api/auth-test")
+def auth_test(current_user=Depends(get_current_user)):
+    return {
+        "status": "authenticated",
+        "message": "Supabase authentication successful",
+        "user_id": str(current_user.id)
+    }
 
 @app.get("/api/db-test")
 def database_test():
@@ -442,7 +450,7 @@ def create_honey_batch(batch: HoneyBatchCreate):
 
     if not result.data:
         raise HTTPException(
-            status_code=500,
+            status_code=500, 
             detail="Honey batch could not be created"
         )
 
