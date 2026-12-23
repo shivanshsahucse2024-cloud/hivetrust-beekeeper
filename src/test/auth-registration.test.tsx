@@ -36,8 +36,7 @@ function AuthActions() {
   );
 }
 
-function renderAuthActions() {
-  const queryClient = new QueryClient();
+function renderAuthActions(queryClient = new QueryClient()) {
   return render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
@@ -56,6 +55,21 @@ beforeEach(() => {
 });
 
 describe("authenticated signup", () => {
+  it("clears demo query data when restoring an authenticated session", async () => {
+    const user = { id: "restored-user" };
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(["dashboard"], { demo: true });
+    auth.getSession.mockResolvedValue({
+      data: { session: { user, access_token: "test-token" } },
+      error: null,
+    });
+
+    renderAuthActions(queryClient);
+
+    expect(await screen.findByText("Current user: restored-user")).toBeInTheDocument();
+    expect(queryClient.getQueryData(["dashboard"])).toBeUndefined();
+  });
+
   it("saves the full name and updates the provider from the returned session", async () => {
     const user = { id: "user-1", user_metadata: { full_name: "Bee Keeper" } };
     auth.signUp.mockResolvedValue({

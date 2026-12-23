@@ -63,9 +63,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSession(null);
           setUser(null);
         } else {
+          const nextUserId = data.session?.user.id ?? null;
+          // Startup session restoration can resolve before Supabase emits its
+          // INITIAL_SESSION event. Clear data cached while signed out/demo so
+          // shared query keys never carry it into an authenticated session.
+          if (currentUserId.current !== nextUserId) {
+            queryClient.clear();
+            currentUserId.current = nextUserId;
+          }
           setSession(data.session);
           setUser(data.session?.user ?? null);
-          currentUserId.current = data.session?.user.id ?? null;
         }
 
         setLoading(false);
