@@ -20,6 +20,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TraceabilityRouteImport } from './routes/traceability'
 import { Route as VoiceRouteImport } from './routes/voice'
+import { Route as ApiariesNewRouteImport } from './routes/apiaries.new'
 import { Route as TraceBatchIdRouteImport } from './routes/trace.$batchId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -77,6 +78,11 @@ const VoiceRoute = VoiceRouteImport.update({
   path: '/voice',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiariesNewRoute = ApiariesNewRouteImport.update({
+  id: '/apiaries/new',
+  path: '/apiaries/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TraceBatchIdRoute = TraceBatchIdRouteImport.update({
   id: '/trace/$batchId',
   path: '/trace/$batchId',
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/traceability': typeof TraceabilityRoute
   '/voice': typeof VoiceRoute
+  '/apiaries/new': typeof ApiariesNewRoute
   '/trace/$batchId': typeof TraceBatchIdRoute
 }
 export interface FileRoutesByTo {
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/traceability': typeof TraceabilityRoute
   '/voice': typeof VoiceRoute
+  '/apiaries/new': typeof ApiariesNewRoute
   '/trace/$batchId': typeof TraceBatchIdRoute
 }
 export interface FileRoutesById {
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/traceability': typeof TraceabilityRoute
   '/voice': typeof VoiceRoute
+  '/apiaries/new': typeof ApiariesNewRoute
   '/trace/$batchId': typeof TraceBatchIdRoute
 }
 export interface FileRouteTypes {
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/traceability'
     | '/voice'
+    | '/apiaries/new'
     | '/trace/$batchId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -154,6 +164,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/traceability'
     | '/voice'
+    | '/apiaries/new'
     | '/trace/$batchId'
   id:
     | '__root__'
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/traceability'
     | '/voice'
+    | '/apiaries/new'
     | '/trace/$batchId'
   fileRoutesById: FileRoutesById
 }
@@ -183,6 +195,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   TraceabilityRoute: typeof TraceabilityRoute
   VoiceRoute: typeof VoiceRoute
+  ApiariesNewRoute: typeof ApiariesNewRoute
   TraceBatchIdRoute: typeof TraceBatchIdRoute
 }
 
@@ -265,6 +278,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VoiceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/apiaries/new': {
+      id: '/apiaries/new'
+      path: '/apiaries/new'
+      fullPath: '/apiaries/new'
+      preLoaderRoute: typeof ApiariesNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/trace/$batchId': {
       id: '/trace/$batchId'
       path: '/trace/$batchId'
@@ -287,6 +307,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   TraceabilityRoute: TraceabilityRoute,
   VoiceRoute: VoiceRoute,
+  ApiariesNewRoute: ApiariesNewRoute,
   TraceBatchIdRoute: TraceBatchIdRoute,
 }
 export const routeTree = rootRouteImport

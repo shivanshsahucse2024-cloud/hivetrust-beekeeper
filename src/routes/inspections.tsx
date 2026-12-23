@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/table";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth/AuthProvider";
 
 export const Route = createFileRoute("/inspections")({
   head: () => ({
@@ -44,8 +45,6 @@ export const Route = createFileRoute("/inspections")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(inspectionsQuery),
   component: () =>
     USE_MOCK ? (
       <ClientOnly>
@@ -59,6 +58,7 @@ export const Route = createFileRoute("/inspections")({
 type SourceFilter = "all" | "voice" | "manual";
 
 function Inspections() {
+  const { user } = useAuth();
   const { data } = useSuspenseQuery(inspectionsQuery);
   const [q, setQ] = useState("");
   const [source, setSource] = useState<SourceFilter>("all");
@@ -307,7 +307,7 @@ function Inspections() {
 
         <div className="border-t bg-secondary/20 px-5 py-3">
           <p className="text-xs text-muted-foreground">
-            {USE_MOCK
+            {USE_MOCK && !user
               ? "Demo data may include sample inspection records."
               : "Inspection records are retrieved from your apiary database."}
           </p>

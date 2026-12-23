@@ -1,5 +1,5 @@
 
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import {
   UserRound,
   Mic,
@@ -22,6 +22,7 @@ import { LanguageSelector } from "@/components/voice/language-selector";
 import { useSettings } from "@/lib/settings";
 import { API_BASE_URL, USE_MOCK } from "@/services/config";
 import { speak } from "@/components/voice/speech";
+import { useAuth } from "@/lib/auth/AuthProvider";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -45,10 +46,12 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsPage() {
   const { settings, update } = useSettings();
+  const { user, signOut } = useAuth();
+  const router = useRouter();
 
   const resetSettings = () => {
     update({
-      name: "Ramesh Kumar",
+      name: (user?.user_metadata?.["full_name"] as string | undefined) ?? "",
       language: "hinglish",
       autoSpeak: true,
       speechRate: 1,
@@ -99,6 +102,20 @@ function SettingsPage() {
       </section>
 
       <div className="grid max-w-4xl gap-5">
+        <section className="flex items-center justify-between gap-4 rounded-3xl border bg-card p-5 shadow-soft">
+          <div>
+            <h2 className="font-display text-lg font-semibold">Signed in</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{user?.email}</p>
+          </div>
+          <Button variant="outline" onClick={async () => {
+            try {
+              await signOut();
+              await router.navigate({ to: "/login", replace: true });
+            } catch {
+              toast.error("Unable to sign out. Please try again.");
+            }
+          }}>Sign out</Button>
+        </section>
         {/* Profile */}
         <section className="overflow-hidden rounded-3xl border bg-card shadow-soft">
           <div className="flex items-center gap-3 border-b px-5 py-4 sm:px-6">
@@ -271,19 +288,19 @@ function SettingsPage() {
                 <div>
                   <p className="text-sm font-medium">Data source</p>
                   <p className="text-xs text-muted-foreground">
-                    {USE_MOCK ? "Demo environment" : "Connected to live configuration"}
+                    {USE_MOCK && !user ? "Demo environment" : "Connected to live configuration"}
                   </p>
                 </div>
               </div>
 
               <span
                 className={
-                  USE_MOCK
+                  USE_MOCK && !user
                     ? "rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800"
                     : "rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800"
                 }
               >
-                {USE_MOCK ? "Demo data" : "Live server"}
+                {USE_MOCK && !user ? "Demo data" : "Live server"}
               </span>
             </div>
 

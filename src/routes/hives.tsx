@@ -43,9 +43,6 @@ export const Route = createFileRoute("/hives")({
     ],
   }),
 
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(hivesQuery),
-
   component: () =>
     USE_MOCK ? (
       <ClientOnly>

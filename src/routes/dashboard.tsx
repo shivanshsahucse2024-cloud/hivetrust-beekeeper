@@ -1,6 +1,6 @@
 
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Activity,
   AlertTriangle,
@@ -10,6 +10,7 @@ import {
   Droplets,
   Hexagon,
   Mic,
+  Plus,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -32,6 +33,8 @@ import { USE_MOCK } from "@/services/config";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
+import { useAuth } from "@/lib/auth/AuthProvider";
+import { apiariesQuery } from "@/services/apiaries";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -51,13 +54,6 @@ export const Route = createFileRoute("/dashboard")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-
-  loader: async ({ context }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(dashboardQuery),
-      context.queryClient.ensureQueryData(inspectionsQuery),
-    ]);
-  },
 
   component: () =>
     USE_MOCK ? (
@@ -81,6 +77,8 @@ function formatMonth(value: string) {
 }
 
 function Dashboard() {
+  const { user } = useAuth();
+  const { data: apiaries, isPending: apiariesPending, isError: apiariesError } = useQuery(apiariesQuery);
   const { data } = useSuspenseQuery(dashboardQuery);
   const { data: inspections } = useSuspenseQuery(inspectionsQuery);
 
@@ -94,6 +92,41 @@ function Dashboard() {
     data.monthlyProduction.length > 0
       ? data.monthlyProduction[data.monthlyProduction.length - 1]
       : null;
+
+  if (!apiariesPending && !apiariesError && apiaries?.length === 0) {
+    return (
+      <>
+        <PageHeader
+          title="Welcome to your apiary"
+          subtitle="Create your first apiary to start building your HiveTrust workspace."
+        />
+        <section className="relative mx-auto max-w-3xl overflow-hidden rounded-3xl bg-[#244B35] p-7 text-white shadow-[0_12px_35px_rgba(36,75,53,0.14)] sm:p-10">
+          <div className="pointer-events-none absolute -right-12 -top-16 size-64 rounded-full border border-white/10" />
+          <div className="relative max-w-xl">
+            <div className="grid size-12 place-items-center rounded-2xl bg-[#F2C66D]/15 text-[#F2C66D]">
+              <Hexagon className="size-6" />
+            </div>
+            <h2 className="mt-5 font-display text-2xl font-semibold sm:text-3xl">
+              A fresh start for your colonies.
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-white/75">
+              Your account is ready. Add an apiary to begin organizing your
+              beekeeping records. Your dashboard will fill in as you add data.
+            </p>
+            <Button
+              asChild
+              className="mt-6 bg-[#F2C66D] text-[#263C2C] hover:bg-[#E8B94F]"
+            >
+              <Link to="/apiaries/new">
+                <Plus className="mr-2 size-4" />
+                Create Your First Apiary
+              </Link>
+            </Button>
+          </div>
+        </section>
+      </>
+    );
+  }
 
   return (
     <>
@@ -183,7 +216,7 @@ function Dashboard() {
             Apiary at a glance
           </h2>
           <span className="text-xs text-muted-foreground">
-            {USE_MOCK ? "Demo data" : "Live records"}
+            {USE_MOCK && !user ? "Demo data" : "Live records"}
           </span>
         </div>
 

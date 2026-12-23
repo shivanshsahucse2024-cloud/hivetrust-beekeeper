@@ -26,22 +26,16 @@ import {
 import { LogoMark } from "./logo";
 import { useSettings } from "@/lib/settings";
 import { getHives } from "@/services/hives";
-import { http } from "@/services/http";
+import { apiariesQuery } from "@/services/apiaries";
 
 const items = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
+  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "My Hives", url: "/hives", icon: Hexagon },
   { title: "Voice Assistant", url: "/voice", icon: Mic },
   { title: "Inspection History", url: "/inspections", icon: History },
   { title: "Honey Traceability", url: "/traceability", icon: QrCode },
   { title: "Settings", url: "/settings", icon: Settings },
 ] as const;
-
-interface ApiaryResponse {
-  status: string;
-  count: number;
-  apiaries: unknown[];
-}
 
 export function AppSidebar() {
   const { state, setOpenMobile } = useSidebar();
@@ -60,13 +54,7 @@ export function AppSidebar() {
   });
 
   // Fetch registered apiaries
-  const { data: apiaries } = useQuery({
-    queryKey: ["apiaries"],
-    queryFn: async () => {
-      const response = await http<ApiaryResponse>("/api/apiaries");
-      return response.apiaries;
-    },
-  });
+  const { data: apiaries } = useQuery(apiariesQuery);
 
   const hiveCount = hives?.length;
   const apiaryCount = apiaries?.length;

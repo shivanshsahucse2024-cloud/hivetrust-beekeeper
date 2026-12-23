@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Language } from "@/services/types";
+import { useAuth } from "@/lib/auth/AuthProvider";
 
 export interface Settings {
   name: string;
@@ -8,8 +9,7 @@ export interface Settings {
   speechRate: number;
 }
 
-const defaults: Settings = { name: "Ramesh Kumar", language: "hinglish", autoSpeak: true, speechRate: 1 };
-const KEY = "hivetrust-settings";
+const defaults: Settings = { name: "", language: "hinglish", autoSpeak: true, speechRate: 1 };
 
 const Ctx = createContext<{ settings: Settings; update: (p: Partial<Settings>) => void }>({
   settings: defaults,
@@ -17,22 +17,36 @@ const Ctx = createContext<{ settings: Settings; update: (p: Partial<Settings>) =
 });
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState(defaults);
+  const { user } = useAuth();
+  const storageKey = `hivetrust-settings-${user?.id ?? "guest"}`;
+  const fullName = user?.user_metadata?.["full_name"] as string | undefined;
+  const userDefaults = useMemo(
+    () => ({ ...defaults, name: fullName ?? "" }),
+    [fullName],
+  );
+  const [settings, setSettings] = useState(userDefaults);
+  const [loadedStorageKey, setLoadedStorageKey] = useState(storageKey);
   useEffect(() => {
+    setSettings(userDefaults);
     try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) setSettings({ ...defaults, ...(JSON.parse(raw) as Partial<Settings>) });
+      const raw = localStorage.getItem(storageKey);
+      if (raw) setSettings({ ...userDefaults, ...(JSON.parse(raw) as Partial<Settings>) });
     } catch {
       /* ignore */
     }
-  }, []);
+    setLoadedStorageKey(storageKey);
+  }, [storageKey, fullName, userDefaults]);
   const update = (p: Partial<Settings>) =>
     setSettings((s) => {
       const next = { ...s, ...p };
-      localStorage.setItem(KEY, JSON.stringify(next));
+      localStorage.setItem(storageKey, JSON.stringify(next));
       return next;
     });
-  return <Ctx.Provider value={{ settings, update }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ settings: loadedStorageKey === storageKey ? settings : userDefaults, update }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export const useSettings = () => useContext(Ctx);

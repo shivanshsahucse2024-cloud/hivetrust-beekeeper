@@ -1,14 +1,12 @@
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
-from datetime import date, datetime, timezone
 from uuid import uuid4
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-from pydantic import BaseModel
 from fastapi import FastAPI, HTTPException, Depends
 from app.auth import get_current_user
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,6 +26,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+    "http://localhost:5173",
     "http://localhost:8080",
     "http://127.0.0.1:8080",
     "http://localhost:8081",
@@ -62,6 +61,74 @@ def health_check():
         "service": "HiveTrust Backend"
     }
 
+
+def _user_id(current_user) -> str:
+    return str(current_user.id)
+
+
+def _user_beekeeper_name(current_user) -> str:
+    """Return a display name from the verified Supabase user's signup metadata."""
+    metadata = getattr(current_user, "user_metadata", None)
+    if isinstance(metadata, dict):
+        for key in ("full_name", "name"):
+            value = metadata.get(key)
+            if isinstance(value, str):
+                name = " ".join(value.split())
+                if name:
+                    return name
+    return "Beekeeper"
+
+
+def _owned_apiary_ids(user_id: str) -> list[str]:
+    result = (
+        supabase.table("apiaries")
+        .select("id")
+        .eq("user_id", user_id)
+        .execute()
+    )
+    return [str(row["id"]) for row in result.data if row.get("id") is not None]
+
+
+def _owned_hives(user_id: str, columns: str = "id"):
+    apiary_ids = _owned_apiary_ids(user_id)
+    if not apiary_ids:
+        return []
+    return (
+        supabase.table("hives")
+        .select(columns)
+        .in_("apiary_id", apiary_ids)
+        .execute()
+        .data
+    )
+
+
+def _owned_hive_ids(user_id: str) -> list[str]:
+    return [str(row["id"]) for row in _owned_hives(user_id) if row.get("id") is not None]
+
+
+def _owned_batches(user_id: str, columns: str):
+    apiary_ids = _owned_apiary_ids(user_id)
+    if not apiary_ids:
+        return []
+
+    owned_hive_apiaries = {
+        str(hive["id"]): str(hive["apiary_id"])
+        for hive in _owned_hives(user_id, "id, apiary_id")
+        if hive.get("id") is not None and hive.get("apiary_id") is not None
+    }
+    result = (
+        supabase.table("honey_batches")
+        .select(columns)
+        .in_("apiary_id", apiary_ids)
+        .execute()
+    )
+    # A batch with a hive must reference a hive in that same owned apiary.
+    return [
+        row for row in result.data
+        if row.get("hive_id") is None
+        or owned_hive_apiaries.get(str(row["hive_id"])) == str(row.get("apiary_id"))
+    ]
+
 @app.get("/api/auth-test")
 def auth_test(current_user=Depends(get_current_user)):
     return {
@@ -71,10 +138,14 @@ def auth_test(current_user=Depends(get_current_user)):
     }
 
 @app.get("/api/db-test")
-def database_test():
+def database_test(current_user=Depends(get_current_user)):
+    apiary_ids = _owned_apiary_ids(_user_id(current_user))
+    if not apiary_ids:
+        return {"status": "connected", "records_found": 0, "apiaries": []}
     result = (
         supabase.table("apiaries")
         .select("*")
+        .eq("user_id", _user_id(current_user))
         .limit(5)
         .execute()
     )
@@ -90,9 +161,39 @@ def database_test():
 # APIARY ROUTES
 # --------------------------------------------------
 
+class ApiaryCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=2, max_length=120)
+    location: str = Field(min_length=2, max_length=200)
+
+
+@app.post("/api/apiaries", status_code=201)
+def create_apiary(apiary: ApiaryCreate, current_user=Depends(get_current_user)):
+    result = (
+        supabase.table("apiaries")
+        .insert({
+            "name": apiary.name,
+            "location": apiary.location,
+            "beekeeper_name": _user_beekeeper_name(current_user),
+            "user_id": _user_id(current_user),
+        })
+        .execute()
+    )
+
+    if not result.data:
+        raise HTTPException(status_code=500, detail="Apiary could not be created")
+
+    return result.data[0]
+
 @app.get("/api/apiaries")
-def get_apiaries():
-    result = supabase.table("apiaries").select("*").execute()
+def get_apiaries(current_user=Depends(get_current_user)):
+    result = (
+        supabase.table("apiaries")
+        .select("*")
+        .eq("user_id", _user_id(current_user))
+        .execute()
+    )
 
     return {
         "status": "success",
@@ -103,11 +204,12 @@ def get_apiaries():
 #GET APIARIES HIVE
 
 @app.get("/api/apiaries/{apiary_id}/hives")
-def get_apiary_hives(apiary_id: str):
+def get_apiary_hives(apiary_id: str, current_user=Depends(get_current_user)):
     apiary_result = (
         supabase.table("apiaries")
         .select("id")
         .eq("id", apiary_id)
+        .eq("user_id", _user_id(current_user))
         .limit(1)
         .execute()
     )
@@ -133,23 +235,26 @@ def get_apiary_hives(apiary_id: str):
 # --------------------------------------------------
 
 @app.get("/api/hives")
-def get_hives():
-    result = (
-        supabase.table("hives")
-        .select(
-            "*, "
-            "apiaries(name, location), "
-            "inspections(inspected_at, status), "
-            "honey_batches(quantity_kg, harvest_date)"
-        )
-        .execute()
+def get_hives(current_user=Depends(get_current_user)):
+    owned_hives = _owned_hives(
+        _user_id(current_user),
+        "*, apiaries(name, location), inspections(inspected_at, status)",
     )
+    if not owned_hives:
+        return []
+
+    batches_by_hive = {}
+    for batch in _owned_batches(
+        _user_id(current_user), "hive_id, quantity_kg"
+    ):
+        if batch.get("hive_id") is not None:
+            batches_by_hive.setdefault(str(batch["hive_id"]), []).append(batch)
 
     hives = []
 
-    for hive in result.data:
+    for hive in owned_hives:
         inspections = hive.get("inspections") or []
-        batches = hive.get("honey_batches") or []
+        batches = batches_by_hive.get(str(hive["id"]), [])
         apiary = hive.get("apiaries") or {}
 
         latest_inspection = max(
@@ -210,10 +315,14 @@ def get_hives():
 # --------------------------------------------------
 
 @app.get("/api/inspections")
-def get_inspections():
+def get_inspections(current_user=Depends(get_current_user)):
+    hive_ids = _owned_hive_ids(_user_id(current_user))
+    if not hive_ids:
+        return []
     result = (
         supabase.table("inspections")
         .select("*, hives(hive_code)")
+        .in_("hive_id", hive_ids)
         .order("inspected_at", desc=True)
         .execute()
     )
@@ -248,14 +357,19 @@ class InspectionCreate(BaseModel):
 
 
 @app.post("/api/inspections")
-def create_inspection(inspection: InspectionCreate):
+def create_inspection(inspection: InspectionCreate, current_user=Depends(get_current_user)):
+
+    apiary_ids = _owned_apiary_ids(_user_id(current_user))
+    if not apiary_ids:
+        raise HTTPException(status_code=404, detail="Hive not found")
 
     # Find the database UUID using the hive code
     hive_result = (
         supabase.table("hives")
         .select("id")
         .eq("hive_code", inspection.hive_id)
-        .single()
+        .in_("apiary_id", apiary_ids)
+        .limit(1)
         .execute()
     )
 
@@ -267,7 +381,7 @@ def create_inspection(inspection: InspectionCreate):
 
     # Save inspection using the database UUID
     result = supabase.table("inspections").insert({
-        "hive_id": hive_result.data["id"],
+        "hive_id": hive_result.data[0]["id"],
         "observations": inspection.observations,
         "status": {
             "attention": "needs_attention",
@@ -313,17 +427,15 @@ class HoneyBatchCreate(BaseModel):
 
 @app.get("/api/batches")
 @app.get("/api/honey-batches")
-def get_honey_batches():
-    result = (
-        supabase.table("honey_batches")
-        .select("*, hives(hive_code)")
-        .order("harvest_date", desc=True)
-        .execute()
+def get_honey_batches(current_user=Depends(get_current_user)):
+    owned_batches = _owned_batches(
+        _user_id(current_user), "*, hives(hive_code, apiary_id)"
     )
+    owned_batches.sort(key=lambda row: row.get("harvest_date") or "", reverse=True)
 
     batches = []
 
-    for record in result.data:
+    for record in owned_batches:
         hive = record.get("hives") or {}
         hive_code = hive.get("hive_code")
 
@@ -347,22 +459,18 @@ def get_honey_batches():
 
 # GET /api/batches/{batch_code}
 @app.get("/api/batches/{batch_code}")
-def get_honey_batch_by_id(batch_code: str):
-    result = (
-        supabase.table("honey_batches")
-        .select("*, hives(hive_code)")
-        .eq("batch_code", batch_code)
-        .limit(1)
-        .execute()
+def get_honey_batch_by_id(batch_code: str, current_user=Depends(get_current_user)):
+    owned_batches = _owned_batches(
+        _user_id(current_user), "*, hives(hive_code, apiary_id)"
     )
-
-    if not result.data:
+    matches = [row for row in owned_batches if row.get("batch_code") == batch_code]
+    if not matches:
         raise HTTPException(
             status_code=404,
             detail="Honey batch not found"
         )
 
-    record = result.data[0]
+    record = matches[0]
     hive = record.get("hives") or {}
     hive_code = hive.get("hive_code")
 
@@ -385,7 +493,7 @@ def get_honey_batch_by_id(batch_code: str):
 # CREATE HONEY BATCHES
 # --------------------------------------------------
 @app.post("/api/batches")
-def create_honey_batch(batch: HoneyBatchCreate):
+def create_honey_batch(batch: HoneyBatchCreate, current_user=Depends(get_current_user)):
 
     if batch.status not in ("processing", "bottled", "dispatched"):
         raise HTTPException(
@@ -394,10 +502,12 @@ def create_honey_batch(batch: HoneyBatchCreate):
         )
 
     # Verify that the apiary exists.
+    user_id = _user_id(current_user)
     apiary_result = (
         supabase.table("apiaries")
         .select("id")
         .eq("id", batch.apiary_id)
+        .eq("user_id", user_id)
         .limit(1)
         .execute()
     )
@@ -410,11 +520,13 @@ def create_honey_batch(batch: HoneyBatchCreate):
 
     # If a hive is selected, verify that it belongs to this apiary.
     if batch.hive_id:
+        owned_apiary_ids = _owned_apiary_ids(user_id)
         hive_result = (
             supabase.table("hives")
             .select("id")
             .eq("id", batch.hive_id)
             .eq("apiary_id", batch.apiary_id)
+            .in_("apiary_id", owned_apiary_ids)
             .limit(1)
             .execute()
         )
@@ -491,29 +603,22 @@ def create_honey_batch(batch: HoneyBatchCreate):
 # --------------------------------------------------
 
 @app.get("/api/dashboard")
-def get_dashboard():
-    hives_result = (
-        supabase.table("hives")
-        .select("id, hive_code, status")
-        .execute()
-    )
-
-    inspections_result = (
-        supabase.table("inspections")
-        .select("*, hives(hive_code)")
-        .order("inspected_at", desc=True)
-        .execute()
-    )
-
-    batches_result = (
-        supabase.table("honey_batches")
-        .select("quantity_kg, harvest_date")
-        .execute()
-    )
-
-    hives = hives_result.data
-    inspections = inspections_result.data
-    batches = batches_result.data
+def get_dashboard(current_user=Depends(get_current_user)):
+    user_id = _user_id(current_user)
+    owned_hives = _owned_hives(user_id, "id, hive_code, status")
+    hive_ids = [row["id"] for row in owned_hives]
+    inspections = []
+    if hive_ids:
+        inspections = (
+            supabase.table("inspections")
+            .select("*, hives(hive_code)")
+            .in_("hive_id", hive_ids)
+            .order("inspected_at", desc=True)
+            .execute()
+            .data
+        )
+    batches = _owned_batches(user_id, "quantity_kg, harvest_date, apiary_id, hive_id")
+    hives = owned_hives
 
     active_hives = sum(
         1 for hive in hives
@@ -615,7 +720,7 @@ class VoiceTurnRequest(BaseModel):
 
 # Temporary conversation memory for the prototype.
 # Each session stores recent user and assistant messages.
-VOICE_SESSIONS: dict[str, list[dict[str, str]]] = {}
+VOICE_SESSIONS: dict[tuple[str, str], list[dict[str, str]]] = {}
 
 
 def extract_json(text: str) -> dict:
@@ -637,10 +742,12 @@ def extract_json(text: str) -> dict:
 
 
 @app.post("/api/voice/turn")
-def voice_turn(request: VoiceTurnRequest):
+def voice_turn(request: VoiceTurnRequest, current_user=Depends(get_current_user)):
 
+    user_id = _user_id(current_user)
     user_text = request.text.strip()
     session_id = request.sessionId.strip()
+    session_key = (user_id, session_id)
 
     if not user_text:
         raise HTTPException(
@@ -670,20 +777,14 @@ def voice_turn(request: VoiceTurnRequest):
 
     try:
         # Fetch actual hive codes from Supabase.
-        hive_result = (
-            supabase.table("hives")
-            .select("hive_code")
-            .execute()
-        )
-
         valid_hive_codes = [
             hive["hive_code"]
-            for hive in hive_result.data
+            for hive in _owned_hives(user_id, "hive_code")
             if hive.get("hive_code")
         ]
 
         # Retrieve previous conversation messages.
-        history = VOICE_SESSIONS.get(session_id, [])
+        history = VOICE_SESSIONS.get(session_key, [])
 
         conversation_history = json.dumps(
             history,
@@ -801,7 +902,7 @@ When enough inspection information is available:
                     draft = None
 
         # Save this conversation turn in temporary memory.
-        VOICE_SESSIONS.setdefault(session_id, []).extend([
+        VOICE_SESSIONS.setdefault(session_key, []).extend([
             {
                 "role": "user",
                 "content": user_text
@@ -816,8 +917,8 @@ When enough inspection information is available:
         ])
 
         # Keep only the most recent 12 messages.
-        VOICE_SESSIONS[session_id] = (
-            VOICE_SESSIONS[session_id][-12:]
+        VOICE_SESSIONS[session_key] = (
+            VOICE_SESSIONS[session_key][-12:]
         )
 
         return {

@@ -11,6 +11,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { useAuth } from "@/lib/auth/AuthProvider";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -19,7 +20,6 @@ import { AppSidebar } from "@/components/app/app-sidebar";
 import { Toaster } from "@/components/ui/sonner";
 import { SettingsProvider } from "@/lib/settings";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
-import { USE_MOCK } from "@/services/config";
 
 function NotFoundComponent() {
   return (
@@ -149,6 +149,22 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <SettingsProvider>
+          <RootContent />
+          <Toaster />
+        </SettingsProvider>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
+
+function RootContent() {
+  const { user, loading } = useAuth();
+  const navigate = useRouter();
+
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
@@ -162,11 +178,29 @@ function RootComponent() {
     "/reset-password",
   ].includes(pathname);
 
+  const isPublicAuthPage = ["/signup", "/login", "/forgot-password"].includes(pathname);
+  const isProtectedPage = !isWelcomePage && !isAuthPage;
+
+  useEffect(() => {
+    if (loading) return;
+    if (isProtectedPage && !user) {
+      void navigate.navigate({ to: "/login", replace: true });
+      return;
+    }
+    if (user && (isPublicAuthPage || isWelcomePage)) {
+      void navigate.navigate({ to: "/dashboard", replace: true });
+    }
+  }, [isProtectedPage, isPublicAuthPage, isWelcomePage, loading, navigate, user]);
+
+  if ((isProtectedPage || isPublicAuthPage || isWelcomePage) && loading) {
+    return <div className="min-h-screen bg-background" aria-busy="true" />;
+  }
+  if (isProtectedPage && !user) return null;
+  if (user && (isPublicAuthPage || isWelcomePage)) return null;
+
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <SettingsProvider>
-          {isWelcomePage ? (
+    <>
+      {isWelcomePage ? (
             <Outlet />
           ) : isAuthPage ? (
             <div
@@ -258,11 +292,6 @@ function RootComponent() {
                       Namaste 🐝
                     </span>
 
-                    {USE_MOCK && (
-                      <span className="ml-auto rounded-full bg-honey-soft px-2.5 py-1 text-xs font-medium text-accent-foreground">
-                        Demo data
-                      </span>
-                    )}
                   </header>
 
                   <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
@@ -272,10 +301,6 @@ function RootComponent() {
               </div>
             </SidebarProvider>
           )}
-
-          <Toaster />
-        </SettingsProvider>
-      </AuthProvider>
-    </QueryClientProvider>
+    </>
   );
 }

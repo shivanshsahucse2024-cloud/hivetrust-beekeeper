@@ -1,7 +1,6 @@
 
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  ArrowRight,
   AudioLines,
   Flower2,
   Hexagon,
@@ -159,19 +158,7 @@ function WelcomePage() {
             </p>
 
             
-<div className="mt-9 flex flex-col items-start gap-4">
-  {/* Demo access */}
-  <Link
-    to="/dashboard"
-    className="cta-glow group inline-flex min-h-[58px] items-center gap-5 rounded-full bg-gradient-to-r from-[#f1c35d] to-[#ffdc85] py-2 pl-7 pr-2 text-sm font-bold text-[#193322] transition duration-300 hover:-translate-y-1 hover:brightness-110"
-  >
-    Explore the HiveTrust demo
-    <span className="grid size-11 place-items-center rounded-full bg-[#173b28] text-[#f4c967] transition duration-300 group-hover:translate-x-1 group-hover:rotate-[-35deg]">
-      <ArrowRight size={21} />
-    </span>
-  </Link>
-
-  {/* Account actions */}
+            <div className="mt-9 flex flex-col items-start gap-4">
   <div className="flex flex-wrap items-center gap-4 pl-2">
     <Link
       to="/signup"
@@ -188,9 +175,6 @@ function WelcomePage() {
     </Link>
   </div>
 
-  <p className="enter-up pl-2 text-xs tracking-wide text-white/55 [animation-delay:1.6s]">
-    Explore the demo without signing up, or create your own beekeeper account.
-  </p>
 </div>
 
           </div>

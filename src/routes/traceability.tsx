@@ -30,7 +30,11 @@ import {
   createHoneyBatch,
 } from "@/services/hives";
 import type { CreateHoneyBatchInput } from "@/services/hives";
-import { http } from "@/services/http";
+import {
+  apiariesQuery,
+  getApiaryHives,
+  type ApiaryHive,
+} from "@/services/apiaries";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
@@ -53,24 +57,8 @@ export const Route = createFileRoute("/traceability")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(batchesQuery),
   component: Traceability,
 });
-
-interface Apiary {
-  id: string;
-  name: string;
-}
-
-interface ApiaryResponse {
-  apiaries: Apiary[];
-}
-
-interface ApiaryHive {
-  id: string;
-  hive_code: string;
-  status: string;
-}
 
 const statusStyle: Record<string, string> = {
   processing: "bg-amber-100 text-amber-800",
@@ -108,20 +96,13 @@ function Traceability() {
   ).length;
 
   const { data: apiaries, isPending: apiariesLoading } = useQuery({
-    queryKey: ["apiaries"],
-    queryFn: async () => {
-      const response = await http<ApiaryResponse>("/api/apiaries");
-      return response.apiaries;
-    },
+    ...apiariesQuery,
     enabled: showForm,
   });
 
   const { data: apiaryHives, isPending: hivesLoading } = useQuery({
     queryKey: ["apiary-hives", apiaryId],
-    queryFn: () =>
-      http<ApiaryHive[]>(
-        `/api/apiaries/${encodeURIComponent(apiaryId)}/hives`
-      ),
+    queryFn: () => getApiaryHives(apiaryId),
     enabled: showForm && Boolean(apiaryId),
   });
 

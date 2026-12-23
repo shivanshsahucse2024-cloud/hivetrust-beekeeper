@@ -3,11 +3,13 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
 import type { Session, User } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 
 interface AuthContextType {
@@ -24,6 +26,8 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const currentUserId = useRef<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -36,6 +40,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, currentSession) => {
       if (!mounted) return;
+
+      const nextUserId = currentSession?.user.id ?? null;
+      if (currentUserId.current !== nextUserId) {
+        queryClient.clear();
+        currentUserId.current = nextUserId;
+      }
 
       setSession(currentSession);
       setUser(currentSession?.user ?? null);
@@ -55,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           setSession(data.session);
           setUser(data.session?.user ?? null);
+          currentUserId.current = data.session?.user.id ?? null;
         }
 
         setLoading(false);
@@ -64,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [queryClient]);
 
   async function signUp(email: string, password: string) {
     const { error } = await supabase.auth.signUp({

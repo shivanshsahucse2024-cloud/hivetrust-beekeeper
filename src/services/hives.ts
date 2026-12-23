@@ -3,12 +3,19 @@ import { queryOptions } from "@tanstack/react-query";
 import { USE_MOCK } from "./config";
 import { delay, http } from "./http";
 import { mockDb } from "@/mocks/data";
+import { supabase } from "@/lib/supabase";
 import type {
   DashboardSummary,
   Hive,
   HoneyBatch,
   Inspection,
 } from "./types";
+
+async function canUseMockData() {
+  if (!USE_MOCK) return false;
+  const { data: { session } } = await supabase.auth.getSession();
+  return !session?.user;
+}
 
 export interface CreateHoneyBatchInput {
   apiaryId: string;
@@ -23,7 +30,7 @@ export interface CreateHoneyBatchInput {
 
 // GET /api/hives
 export async function getHives(): Promise<Hive[]> {
-  if (USE_MOCK) {
+  if (await canUseMockData()) {
     await delay(150);
     const { readMockInspections } = await import("@/mocks/inspection-store");
     const records = readMockInspections();
@@ -42,7 +49,7 @@ export async function getHives(): Promise<Hive[]> {
 
 // GET /api/inspections
 export async function getInspections(): Promise<Inspection[]> {
-  if (USE_MOCK) {
+  if (await canUseMockData()) {
     await delay(150);
     const { readMockInspections } = await import("@/mocks/inspection-store");
     return readMockInspections();
@@ -55,7 +62,7 @@ export async function getInspections(): Promise<Inspection[]> {
 export async function createInspection(
   input: Omit<Inspection, "id">
 ): Promise<Inspection> {
-  if (USE_MOCK) {
+  if (await canUseMockData()) {
     await delay(300);
     const { saveMockInspection } = await import("@/mocks/inspection-store");
     return saveMockInspection(input);
@@ -74,7 +81,7 @@ export async function createInspection(
 
 // GET /api/batches
 export async function getBatches(): Promise<HoneyBatch[]> {
-  if (USE_MOCK) {
+  if (await canUseMockData()) {
     await delay(150);
     return [...mockDb.batches];
   }
@@ -86,7 +93,7 @@ export async function getBatches(): Promise<HoneyBatch[]> {
 export async function createHoneyBatch(
   input: CreateHoneyBatchInput
 ): Promise<HoneyBatch> {
-  if (USE_MOCK) {
+  if (await canUseMockData()) {
     throw new Error(
       "Honey batch creation requires the real backend. Disable mock mode."
     );
@@ -109,7 +116,7 @@ export async function createHoneyBatch(
 
 // GET /api/dashboard
 export async function getDashboard(): Promise<DashboardSummary> {
-  if (USE_MOCK) {
+  if (await canUseMockData()) {
     await delay(150);
 
     const [hives, inspections] = await Promise.all([

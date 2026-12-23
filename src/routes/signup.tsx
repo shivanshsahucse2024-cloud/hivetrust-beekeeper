@@ -52,6 +52,7 @@ function SignupPage() {
           data: {
             full_name: fullName.trim(),
           },
+          emailRedirectTo: `${window.location.origin}/dashboard`,
         },
       });
 
