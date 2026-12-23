@@ -1,8 +1,8 @@
 
 import { useState, type FormEvent } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Hexagon, LoaderCircle } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth/AuthProvider";
 
 export const Route = createFileRoute("/signup")({
   head: () => ({
@@ -18,19 +18,19 @@ export const Route = createFileRoute("/signup")({
 });
 
 function SignupPage() {
+  const navigate = useNavigate();
+  const { signUp } = useAuth();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
 
   async function handleSignup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setErrorMessage("");
-    setSuccessMessage("");
 
     if (password.length < 8) {
       setErrorMessage("Password must contain at least 8 characters.");
@@ -45,33 +45,11 @@ function SignupPage() {
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          data: {
-            full_name: fullName.trim(),
-          },
-          emailRedirectTo: `${window.location.origin}/dashboard`,
-        },
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      if (data.session) {
-        setSuccessMessage(
-          "Your account has been created successfully. You are now signed in."
-        );
-      } else {
-        setSuccessMessage(
-          "Your account has been created. Please check your email for a confirmation link before signing in."
-        );
-      }
-
+      await signUp(email.trim(), password, fullName.trim());
       setPassword("");
       setConfirmPassword("");
+      await navigate({ to: "/dashboard", replace: true });
+
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -201,15 +179,6 @@ function SignupPage() {
                 className="rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-300"
               >
                 {errorMessage}
-              </p>
-            )}
-
-            {successMessage && (
-              <p
-                role="status"
-                className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3 text-sm leading-6 text-emerald-300"
-              >
-                {successMessage}
               </p>
             )}
 

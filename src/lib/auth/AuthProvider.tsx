@@ -17,7 +17,7 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
 
-  signUp: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, fullName: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -77,13 +77,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [queryClient]);
 
-  async function signUp(email: string, password: string) {
-    const { error } = await supabase.auth.signUp({
+  async function signUp(email: string, password: string, fullName: string) {
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
+      options: {
+        data: { full_name: fullName.trim() },
+      },
     });
 
     if (error) throw error;
+    if (!data.session || !data.user) {
+      throw new Error(
+        "Supabase did not return an authenticated session. Check that email confirmation is disabled, then sign in.",
+      );
+    }
+
+    const nextUserId = data.user.id;
+    if (currentUserId.current !== nextUserId) {
+      queryClient.clear();
+      currentUserId.current = nextUserId;
+    }
+    setSession(data.session);
+    setUser(data.user);
   }
 
   async function signIn(email: string, password: string) {
